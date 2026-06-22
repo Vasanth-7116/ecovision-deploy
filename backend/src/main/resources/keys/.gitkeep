@@ -1,0 +1,5 @@
+# JWT RSA key files go here: private.pem and public.pem
+# Generate with:
+#   openssl genrsa -out private.pem 2048
+#   openssl rsa -in private.pem -pubout -out public.pem
+# DO NOT commit actual key files to version control!

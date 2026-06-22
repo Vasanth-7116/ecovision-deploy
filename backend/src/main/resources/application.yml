@@ -1,0 +1,416 @@
+# ============================================================
+# EcoVision AI — Main Application Configuration
+# Spring Boot 3.3.x | Java 21
+# ============================================================
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/plain,text/css,application/javascript
+    min-response-size: 1024
+  http2:
+    enabled: true
+  tomcat:
+    max-threads: 200
+    min-spare-threads: 20
+    max-connections: 10000
+    accept-count: 100
+    connection-timeout: 5000
+    threads:
+      max: 200
+      min-spare: 20
+  error:
+    include-message: on-param
+    include-binding-errors: on-param
+    include-stacktrace: never
+    include-exception: false
+
+# ─── Application ─────────────────────────────────────────────
+spring:
+  application:
+    name: ecovision-ai
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  # ── Thread Virtual (Java 21) ─────────────────────────────
+  threads:
+    virtual:
+      enabled: true
+
+  # ── Jackson ──────────────────────────────────────────────
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+      write-durations-as-timestamps: false
+      indent-output: false
+    deserialization:
+      fail-on-unknown-properties: false
+      fail-on-null-for-primitives: false
+    time-zone: UTC
+    date-format: yyyy-MM-dd'T'HH:mm:ss.SSS'Z'
+
+  # ── DataSource (HikariCP) ────────────────────────────────
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ecovision}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: EcoVisionHikariPool
+      maximum-pool-size: ${DATABASE_POOL_MAX:20}
+      minimum-idle: ${DATABASE_POOL_MIN:5}
+      idle-timeout: 300000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      keepalive-time: 60000
+      validation-timeout: 5000
+      connection-test-query: SELECT 1
+      auto-commit: true
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        reWriteBatchedInserts: true
+        tcpKeepAlive: true
+        socketTimeout: 30
+
+  # ── JPA / Hibernate ──────────────────────────────────────
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        use_sql_comments: false
+        jdbc:
+          batch_size: 50
+          fetch_size: 100
+          batch_versioned_data: true
+        order_inserts: true
+        order_updates: true
+        cache:
+          use_second_level_cache: false
+        generate_statistics: false
+        temp:
+          use_jdbc_metadata_defaults: false
+        id:
+          new_generator_mappings: true
+
+  # ── Flyway ───────────────────────────────────────────────
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+    validate-on-migrate: true
+    out-of-order: false
+    clean-disabled: true
+    table: flyway_schema_history
+    placeholder-replacement: false
+
+  # ── Redis ────────────────────────────────────────────────
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:ecovision_redis_password}
+      timeout: 5000ms
+      connect-timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+          max-wait: 2000ms
+          time-between-eviction-runs: 60s
+        shutdown-timeout: 200ms
+
+  # ── RabbitMQ ──────────────────────────────────────────────
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        retry:
+          enabled: true
+          initial-interval: 1000ms
+          max-interval: 10000ms
+          max-attempts: 3
+
+  # ── Cache ─────────────────────────────────────────────────
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000
+      cache-null-values: false
+      use-key-prefix: true
+      key-prefix: "ecovision:"
+
+  # ── Mail ──────────────────────────────────────────────────
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:noreply@ecovision.ai}
+    password: ${MAIL_PASSWORD:}
+    protocol: smtp
+    test-connection: false
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: ${MAIL_STARTTLS:false}
+            required: false
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+  # ── Servlet / Multipart ───────────────────────────────────
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: ${MAX_FILE_SIZE_MB:10}MB
+      max-request-size: ${MAX_FILE_SIZE_MB:10}MB
+      file-size-threshold: 2MB
+
+  # ── Async Executor ────────────────────────────────────────
+  task:
+    execution:
+      pool:
+        core-size: 10
+        max-size: 50
+        queue-capacity: 500
+        keep-alive: 60s
+      thread-name-prefix: ecovision-async-
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
+    scheduling:
+      pool:
+        size: 5
+      thread-name-prefix: ecovision-sched-
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:mock_client_id}
+            client-secret: ${GOOGLE_CLIENT_SECRET:mock_client_secret}
+            scope:
+              - email
+              - profile
+              - openid
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+# ─── Actuator ─────────────────────────────────────────────────
+management:
+  server:
+    port: 8080
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include:
+          - health
+          - info
+          - metrics
+          - prometheus
+          - flyway
+          - caches
+          - loggers
+          - env
+        exclude:
+          - shutdown
+          - heapdump
+          - threaddump
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: when-authorized
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState, db, redis
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+    info:
+      enabled: true
+    caches:
+      enabled: true
+    loggers:
+      enabled: true
+  info:
+    env:
+      enabled: true
+    git:
+      mode: full
+    build:
+      enabled: true
+    java:
+      enabled: true
+    os:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${spring.profiles.active}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5, 0.90, 0.95, 0.99
+  tracing:
+    sampling:
+      probability: 1.0
+
+# ─── SpringDoc / OpenAPI ──────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    try-it-out-enabled: true
+    operations-sorter: alpha
+    tags-sorter: alpha
+    filter: true
+    show-extensions: true
+  show-actuator: false
+  cache:
+    disabled: true
+
+# ─── Logging ──────────────────────────────────────────────────
+logging:
+  level:
+    root: INFO
+    ai.ecovision: INFO
+    org.springframework.web: INFO
+    org.springframework.security: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql: WARN
+    org.flywaydb: INFO
+    com.zaxxer.hikari: INFO
+    io.lettuce.core: WARN
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(%5p){highlight} %clr([%X{requestId}]){cyan} %clr([%X{userId}]){magenta} %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n%wEx"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %5p [%X{requestId}] [%X{userId}] ${PID:- } --- [%t] %-40.40logger{39} : %m%n%wEx"
+  file:
+    name: logs/ecovision.log
+    max-size: 50MB
+    max-history: 30
+    total-size-cap: 1GB
+
+# ─── Application Info (Actuator /info) ────────────────────────
+info:
+  app:
+    name: ${spring.application.name}
+    description: AI-powered campus sustainability platform
+    version: "@project.version@"
+    encoding: "@project.build.sourceEncoding@"
+    java:
+      version: "@java.version@"
+
+# ─── Custom EcoVision Properties ─────────────────────────────
+ecovision:
+  # JWT settings
+  jwt:
+    private-key-path: ${JWT_PRIVATE_KEY_PATH:classpath:keys/private.pem}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:classpath:keys/public.pem}
+    access-token-ttl-minutes: ${JWT_ACCESS_TOKEN_TTL_MINUTES:15}
+    refresh-token-ttl-days: ${JWT_REFRESH_TOKEN_TTL_DAYS:7}
+    issuer: ${JWT_ISSUER:ecovision-ai}
+
+  # CORS
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-methods: GET,POST,PUT,DELETE,PATCH,OPTIONS
+    allowed-headers: "*"
+    allow-credentials: true
+    max-age: 3600
+
+  # WatsonX AI
+  watsonx:
+    api-key: ${WATSONX_API_KEY:}
+    project-id: ${WATSONX_PROJECT_ID:}
+    url: ${WATSONX_URL:https://us-south.ml.cloud.ibm.com}
+    granite-model-id: ${GRANITE_MODEL_ID:ibm/granite-13b-instruct-v2}
+    granite-embedding-model: ${GRANITE_EMBEDDING_MODEL:ibm/slate-125m-english-rtrvr}
+    max-tokens: ${GRANITE_MAX_TOKENS:2048}
+    temperature: ${GRANITE_TEMPERATURE:0.3}
+
+  # AI Microservice
+  ai-service:
+    url: ${AI_SERVICE_URL:http://localhost:8001}
+    api-key: ${AI_SERVICE_API_KEY:eco_svc_k_9f8b2c4d5e6a7b8c9d0e1f2a3b4c5d6e}
+    timeout-seconds: ${AI_SERVICE_TIMEOUT_SECONDS:30}
+    retry-max-attempts: 3
+    retry-backoff-ms: 1000
+
+  # ChromaDB
+  chroma:
+    host: ${CHROMA_HOST:localhost}
+    port: ${CHROMA_PORT:8100}
+    collection-name: ${CHROMA_COLLECTION_NAME:ecovision_docs}
+
+  # Storage
+  storage:
+    provider: ${STORAGE_PROVIDER:s3}
+    bucket: ${STORAGE_BUCKET:ecovision-documents}
+    endpoint: ${STORAGE_ENDPOINT:}
+    region: ${STORAGE_REGION:auto}
+    access-key: ${STORAGE_ACCESS_KEY:}
+    secret-key: ${STORAGE_SECRET_KEY:}
+    base-url: ${STORAGE_BASE_URL:}
+    max-file-size-mb: ${MAX_FILE_SIZE_MB:10}
+
+  # Email
+  mail:
+    from-name: ${MAIL_FROM_NAME:EcoVision AI}
+    from-address: ${MAIL_USERNAME:noreply@ecovision.ai}
+    base-url: ${FRONTEND_URL:http://localhost:5173}
+
+  # Rate Limiting
+  rate-limit:
+    auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:5}
+    chat-per-minute: ${RATE_LIMIT_CHAT_PER_MINUTE:20}
+    upload-per-hour: ${RATE_LIMIT_UPLOAD_PER_HOUR:10}
+    general-per-minute: ${RATE_LIMIT_GENERAL_PER_MINUTE:60}
+
+  # Redis TTLs
+  redis:
+    ttl:
+      dashboard-minutes: ${REDIS_TTL_DASHBOARD_MINUTES:5}
+      session-minutes: ${REDIS_TTL_SESSION_MINUTES:1440}
+
+  # Security
+  security:
+    max-login-attempts: 5
+    lockout-duration-minutes: 15
+    password-history-count: 5
+    password-min-length: 12
+    bcrypt-strength: 12
+

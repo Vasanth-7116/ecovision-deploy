@@ -1,0 +1,149 @@
+# ============================================================
+# EcoVision AI — Production Profile
+# Overrides application.yml for production environment
+# ============================================================
+
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  # ── JPA — no SQL logging in prod ─────────────────────────
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        use_sql_comments: false
+        generate_statistics: false
+        # Connection pool tuning
+        jdbc:
+          batch_size: 100
+          fetch_size: 200
+
+  # ── Flyway — strict in prod ───────────────────────────────
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+    out-of-order: false
+
+  # ── DataSource — production pool sizing ───────────────────
+  datasource:
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_MAX:50}
+      minimum-idle: ${DATABASE_POOL_MIN:10}
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      keepalive-time: 120000
+      leak-detection-threshold: 60000
+
+  # ── Mail — production SMTP with TLS ──────────────────────
+  mail:
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          ssl:
+            trust: "*"
+
+  # ── DevTools disabled ─────────────────────────────────────
+  devtools:
+    restart:
+      enabled: false
+    livereload:
+      enabled: false
+
+# ─── Server — minimal error exposure in prod ──────────────────
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+  compression:
+    enabled: true
+    min-response-size: 512
+  tomcat:
+    max-threads: 400
+    min-spare-threads: 40
+    max-connections: 20000
+    accept-count: 200
+
+# ─── Logging — minimal in prod ────────────────────────────────
+logging:
+  level:
+    root: WARN
+    ai.ecovision: INFO
+    org.springframework.web: WARN
+    org.springframework.security: WARN
+    org.hibernate.SQL: ERROR
+    org.hibernate.type: ERROR
+    org.flywaydb: INFO
+    com.zaxxer.hikari: WARN
+    io.lettuce.core: WARN
+  file:
+    name: /app/logs/ecovision.log
+    max-size: 100MB
+    max-history: 90
+    total-size-cap: 5GB
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{requestId}] [%X{userId}] [%t] %logger{36} - %msg%n"
+
+# ─── Actuator — minimal exposure in prod ──────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+          - metrics
+          - prometheus
+        exclude:
+          - shutdown
+          - heapdump
+          - threaddump
+          - env
+          - beans
+          - mappings
+          - configprops
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+    env:
+      show-values: never
+
+# ─── SpringDoc — DISABLED in prod ─────────────────────────────
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+# ─── EcoVision Production Overrides ──────────────────────────
+ecovision:
+  security:
+    max-login-attempts: 5
+    lockout-duration-minutes: 30
+    bcrypt-strength: 12
+
+  rate-limit:
+    auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:5}
+    chat-per-minute: ${RATE_LIMIT_CHAT_PER_MINUTE:20}
+    upload-per-hour: ${RATE_LIMIT_UPLOAD_PER_HOUR:10}
+    general-per-minute: ${RATE_LIMIT_GENERAL_PER_MINUTE:60}
+
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://ecovision.ai}
+    allow-credentials: true
+
+# ─── App Info ─────────────────────────────────────────────────
+info:
+  app:
+    environment: production
+    debug: false

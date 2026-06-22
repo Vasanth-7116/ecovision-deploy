@@ -1,0 +1,108 @@
+# ============================================================
+# EcoVision AI — Development Profile
+# Overrides application.yml for local development
+# ============================================================
+
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  # ── JPA — show SQL in dev ─────────────────────────────────
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+        generate_statistics: true
+
+  # ── Flyway — allow clean in dev only ─────────────────────
+  flyway:
+    clean-disabled: false
+
+  # ── Mail — use MailHog locally ────────────────────────────
+  mail:
+    host: localhost
+    port: 1025
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+  # ── DevTools ─────────────────────────────────────────────
+  devtools:
+    restart:
+      enabled: true
+      poll-interval: 2s
+      quiet-period: 1s
+    livereload:
+      enabled: true
+
+# ─── Server error — full detail in dev ────────────────────────
+server:
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: always
+    include-exception: true
+
+# ─── Logging — verbose in dev ─────────────────────────────────
+logging:
+  level:
+    root: INFO
+    ai.ecovision: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web.servlet.DispatcherServlet: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.flywaydb: DEBUG
+    com.zaxxer.hikari: DEBUG
+    io.lettuce.core: DEBUG
+    org.springframework.cache: DEBUG
+
+# ─── Actuator — expose everything in dev ──────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+    env:
+      show-values: always
+
+# ─── SpringDoc — enabled in dev ───────────────────────────────
+springdoc:
+  swagger-ui:
+    enabled: true
+  api-docs:
+    enabled: true
+
+# ─── EcoVision Dev Overrides ──────────────────────────────────
+ecovision:
+  security:
+    max-login-attempts: 20
+    lockout-duration-minutes: 1
+    bcrypt-strength: 4
+
+  rate-limit:
+    auth-per-minute: 100
+    chat-per-minute: 200
+    upload-per-hour: 100
+    general-per-minute: 1000
+
+  watsonx:
+    api-key: ${WATSONX_API_KEY:dev-mock-key}
+    project-id: ${WATSONX_PROJECT_ID:dev-mock-project}
+
+# ─── App Info ─────────────────────────────────────────────────
+info:
+  app:
+    environment: development
+    debug: true
