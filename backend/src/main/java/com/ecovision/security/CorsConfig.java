@@ -12,7 +12,7 @@ import java.util.List;
 @Configuration
 public class CorsConfig {
 
-    @Value("${ecovision.cors.allowed-origins:http://localhost:5173}")
+    @Value("${ecovision.cors.allowed-origins:https://melodic-concha-9c3fe0.netlify.app}")
     private String allowedOriginsRaw;
 
     public CorsConfigurationSource corsConfigurationSource() {
